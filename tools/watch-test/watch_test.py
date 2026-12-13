@@ -89,7 +89,9 @@ def palette565_to_888(values) -> "object":
 def parse_header(data: bytes) -> dict:
     if len(data) < 24 or data[:3] != b"ZVD":
         raise ValueError("это не ZVD-файл (нет сигнатуры ZVD4/ZVD5)")
-    if data[3:4] == b"5" and data[4] == 5:
+    if data[3:4] == b"6" and data[4] == 6:
+        version = 6  # операции по канвасу, декодирует encoder/zvd6_encoder.py
+    elif data[3:4] == b"5" and data[4] == 5:
         version = 5
     elif data[3:4] == b"4" and data[4] == 4:
         version = 4
@@ -100,11 +102,11 @@ def parse_header(data: bytes) -> dict:
     frames, = struct.unpack_from("<I", data, 12)
     max_rects, pal_count = struct.unpack_from("<HH", data, 16)
     max_chunk, = struct.unpack_from("<I", data, 20)
-    header_size = 152 if version == 5 else 24 + pal_count * 2
+    header_size = 152 if version >= 5 else 24 + pal_count * 2
     pal565 = struct.unpack_from("<%dH" % pal_count, data, 24) if pal_count else ()
     return {
         "version": version,
-        "key_relative_deltas": version == 5 and bool(data[7] & KEY_RELATIVE_DELTAS),
+        "key_relative_deltas": version == 6 or (version == 5 and bool(data[7] & KEY_RELATIVE_DELTAS)),
         "fps": fps,
         "w": w,
         "h": h,
@@ -361,6 +363,14 @@ class ZvdPreviewDecoder:
         import numpy as np
         from PIL import Image
 
+        if self.version == 6:
+            # ZVD-6: тот же эталонный декодер, которым энкодер проверяет себя
+            sys.path.insert(0, str(find_encoder().parent))
+            import zvd6_encoder as z6
+            for _, canvas, _ in z6.iter_frames(self.data):
+                yield z6.LUT565[canvas]
+            return
+
         data = self.data
         pos = self.header_size
         n = len(data)
@@ -479,16 +489,16 @@ def write_preview(zvd_path: Path, out_mp4: Path, scale: int | None = None, fps_o
 def find_encoder() -> Path:
     here = Path(__file__).resolve().parent
     candidates = [
-        here / "encoder" / "zvd5_stream_encoder.py",                # автономный набор watch-test/
-        here.parent / "encoder" / "zvd5_stream_encoder.py",         # tools/watch-test в репозитории
-        here.parent.parent / "encoder" / "zvd5_stream_encoder.py",  # .../tools/watch-test от корня репо
-        Path.cwd() / "encoder" / "zvd5_stream_encoder.py",
+        here / "encoder" / "zvd6_encoder.py",                # автономный набор watch-test/
+        here.parent / "encoder" / "zvd6_encoder.py",         # tools/watch-test в репозитории
+        here.parent.parent / "encoder" / "zvd6_encoder.py",  # .../tools/watch-test от корня репо
+        Path.cwd() / "encoder" / "zvd6_encoder.py",
     ]
     for cand in candidates:
         if cand.exists():
             return cand
     raise FileNotFoundError(
-        "не найден энкодер zvd5_stream_encoder.py. Искал:\n  "
+        "не найден энкодер zvd6_encoder.py. Искал:\n  "
         + "\n  ".join(str(c) for c in candidates)
     )
 
@@ -510,6 +520,7 @@ def run_encode(input_path: Path, out_prefix: Path, args) -> None:
         "--block-err", str(args.block_err),
         "--subtitle-band-pct", str(args.subtitle_band_pct),
     ]
+    cmd += ["--ops", str(args.ops), "--burst", str(args.burst)]
     if args.exact_keys:
         cmd.append("--exact-keys")
     if args.limit:
@@ -592,6 +603,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--dither", choices=["off", "fs", "bayer"], default=DEF_DITHER)
     ap.add_argument("--exact-keys", action="store_true", help="точные RGB-ключи (качественнее, больше файл)")
     ap.add_argument("--limit", type=int, default=0, help="закодировать только первые N кадров")
+    ap.add_argument("--ops", type=int, default=450,
+                   help="ZVD-6: заливок канваса на кадр — нагрузка на часы (по умолчанию 450)")
+    ap.add_argument("--burst", type=float, default=4.0,
+                   help="ZVD-6: разовый всплеск бюджета на смену сцены, в кадрах (по умолчанию 4)")
     return ap
 
 

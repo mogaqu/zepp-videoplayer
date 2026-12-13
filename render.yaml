@@ -38,30 +38,34 @@ services:
         value: "134217728"
       - key: ENCODER_TIMEOUT_SECONDS
         value: "21600"
+      # ---- профиль ZVD-6 (плеер 1.3.0+) ----
+      - key: ZVD_FORMAT
+        # "6" — операции по канвасу с бюджетом. "5" вернёт прежний энкодер.
+        value: "6"
       - key: ZVD_FPS
-        # 4 fps: player shows each frame in two phases (alpha 128 -> 255),
-        # 8 visible screen updates/s, but a third fewer frames in the file.
-        # The blend gate in player.js is fps < 6, so "6" here returns the old path.
         value: "4"
       - key: ZVD_WIDTH
         value: "240"
       - key: ZVD_HEIGHT
         value: "160"
       - key: ZVD_COLORS
-        # 32 colors per GOP: no visible color banding in tests, ~−7% size.
-        value: "32"
-      - key: ZVD_DIFF_THRESH
-        # 64 instead of 32: fewer deltas, measured quality not worse (PSNR ~21.3).
+        # 64 цвета: на часах это бесплатно (цвет — просто индекс заливки).
         value: "64"
-      - key: ZVD_RESIDUE_PCT
-        value: "4.5"
-      - key: ZVD_MAX_RECTS
-        value: "520"
+      - key: ZVD_OPS
+        # ГЛАВНАЯ РУЧКА: заливок канваса на кадр = нагрузка на часы.
+        # Смотрите счётчик в плеере («4.0 fps · 430 оп · 55%»): если fps держится
+        # и процент заметно ниже 70 — поднимайте (700, 1000...), картинка станет
+        # резче на движении; если fps ниже ZVD_FPS — опускайте (350, 250).
+        value: "450"
+      - key: ZVD_BURST
+        # Кадр смены сцены может потратить столько бюджетов сразу.
+        value: "4"
+      - key: ZVD_THRESH
+        value: "9"
+      - key: ZVD_SNAP_SEC
+        # Точки перемотки: раз в столько секунд (каждая ~10-25 КБ в файле).
+        value: "10"
       - key: ZVD_GOP_FRAMES
-        value: "36"
-      - key: ZVD_DITHER
-        value: "off"
-      - key: ZVD_BLOCK_ERR
-        value: "20"
+        value: "40"
       - key: ZVD_SUBTITLE_BAND_PCT
         value: "20"

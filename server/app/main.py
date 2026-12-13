@@ -30,7 +30,8 @@ log = logging.getLogger("wristvault")
 
 app = FastAPI(title="WristVault API", version="1.0.0")
 ROOT = Path(__file__).resolve().parents[2]
-ENCODER = ROOT / "encoder" / "zvd5_stream_encoder.py"
+ENCODER = ROOT / "encoder" / "zvd6_encoder.py"            # ZVD-6: операции по канвасу (плеер 1.3.0+)
+ENCODER_V5 = ROOT / "encoder" / "zvd5_stream_encoder.py"   # прежний формат: ZVD_FORMAT=5
 
 _cache_lock = threading.RLock()
 _mongo_client = None
@@ -669,9 +670,43 @@ def _send_telegram_message(chat_id, text: str) -> None:
 
 
 def _encoder_command(source: Path, output_prefix: Path) -> list[str]:
-    command = [
+    if (_env("ZVD_FORMAT", "6") or "6").strip() == "5":
+        return _encoder_command_v5(source, output_prefix)
+    # ZVD-6. Главная ручка — ZVD_OPS: сколько заливок канваса часы рисуют за
+    # кадр. Счётчик в плеере («4.0 fps · 430 оп · 55%») показывает, есть ли запас.
+    return [
         sys.executable,
         str(ENCODER),
+        str(source),
+        "--out",
+        str(output_prefix),
+        "--fps",
+        str(_positive_int("ZVD_FPS", 4)),
+        "--w",
+        str(_positive_int("ZVD_WIDTH", 240)),
+        "--h",
+        str(_positive_int("ZVD_HEIGHT", 160)),
+        "--colors",
+        str(_positive_int("ZVD_COLORS", 64)),
+        "--gop",
+        str(_positive_int("ZVD_GOP_FRAMES", 40)),
+        "--ops",
+        str(_positive_int("ZVD_OPS", 450)),
+        "--burst",
+        str(_nonnegative_float("ZVD_BURST", 4.0)),
+        "--thresh",
+        str(_nonnegative_float("ZVD_THRESH", 9.0)),
+        "--snap-sec",
+        str(_nonnegative_float("ZVD_SNAP_SEC", 10.0)),
+        "--subtitle-band-pct",
+        _env("ZVD_SUBTITLE_BAND_PCT", "20") or "20",
+    ]
+
+
+def _encoder_command_v5(source: Path, output_prefix: Path) -> list[str]:
+    command = [
+        sys.executable,
+        str(ENCODER_V5),
         str(source),
         "--out",
         str(output_prefix),
