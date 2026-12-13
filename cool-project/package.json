@@ -10,9 +10,6 @@
     "test": "node --test tests/*.test.mjs"
   },
   "license": "UNLICENSED",
-  "dependencies": {
-    "@zeppos/zml": "^0.0.9"
-  },
   "devDependencies": {
     "@zeppos/device-types": "^3.0.0"
   }

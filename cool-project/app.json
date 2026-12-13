@@ -1,12 +1,12 @@
 {
   "configVersion": "v3",
   "app": {
-    "appId": 28391,
+    "appId": 29761,
     "appName": "WristVault",
     "appType": "app",
     "version": {
-      "code": 11,
-      "name": "1.2.0"
+      "code": 16,
+      "name": "1.3.0"
     },
     "icon": "icon.png",
     "vender": "zepp",

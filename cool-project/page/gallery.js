@@ -1,6 +1,7 @@
 import hmUI from '@zos/ui'
 import { push, back } from '@zos/router'
 import { readdirSync } from '@zos/fs'
+import { KEY_UP, KEY_DOWN } from '@zos/interaction'
 import { setPageBrightTime } from '@zos/display'
 import { BasePage } from '@zeppos/zml/base-page'
 import * as Styles from 'zosLoader:./gallery.[pf].layout.js'
@@ -15,7 +16,6 @@ import {
   writeJson,
   withTimeout,
   bindClickKeys,
-  bindCrown,
   unbindAll,
   isBackKey,
 } from '../utils'
@@ -80,15 +80,21 @@ Page(
       this.renderRows()
       if (this.online) this.loadRemoteVideos()
 
+      // T-Rex 3 (4 кнопки, без короны): UP — предыдущая страница, DOWN — следующая
       bindClickKeys((key) => {
         if (isBackKey(key)) {
           this.leave()
           return true
         }
+        if (key === KEY_UP) {
+          this.changePage(-1)
+          return true
+        }
+        if (key === KEY_DOWN) {
+          this.changePage(1)
+          return true
+        }
         return false
-      })
-      bindCrown((degree) => {
-        if (degree) this.changePage(degree > 0 ? 1 : -1)
       })
     },
 

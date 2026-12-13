@@ -3,13 +3,9 @@ import { readFileSync, writeFileSync } from '@zos/fs'
 import {
   onKey,
   offKey,
-  onDigitalCrown,
-  offDigitalCrown,
   KEY_UP,
   KEY_DOWN,
   KEY_SELECT,
-  KEY_HOME,
-  KEY_SHORTCUT,
   KEY_BACK,
   KEY_EVENT_CLICK,
 } from '@zos/interaction'
@@ -91,13 +87,13 @@ export function withTimeout(promise, ms) {
   })
 }
 
-// ---- физические кнопки и корона ----
+// ---- физические кнопки T-Rex 3: UP / DOWN / SELECT / BACK (короны нет) ----
 export function isUpperKey(key) {
-  return key === KEY_UP || key === KEY_SELECT || key === KEY_HOME
+  return key === KEY_UP || key === KEY_SELECT
 }
 
 export function isLowerKey(key) {
-  return key === KEY_DOWN || key === KEY_SHORTCUT
+  return key === KEY_DOWN
 }
 
 export function isBackKey(key) {
@@ -114,17 +110,6 @@ export function bindClickKeys(handler) {
   })
 }
 
-export function bindCrown(handler) {
-  offDigitalCrown()
-  onDigitalCrown({
-    callback: (_key, degree) => {
-      if (!degree) return
-      handler(degree)
-    },
-  })
-}
-
 export function unbindAll() {
   offKey()
-  offDigitalCrown()
 }

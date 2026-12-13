@@ -18,4 +18,4 @@ export const DOWNLOAD_DIR = 'download' // сюда TransferFile кладёт п�
 // галереи из настроек приложения на телефоне (galleryPin). Это только
 // блокировка интерфейса: .zvd на часах не шифруются.
 // Заполните локально перед сборкой; пустое значение = офлайн-вход закрыт.
-export const WATCH_PIN = ''
+export const WATCH_PIN = '1337'

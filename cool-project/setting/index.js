@@ -23,7 +23,7 @@ AppSettingsPage({
         [
           TextInput({
             label: 'URL сервера',
-            placeholder: 'https://<your-service>.onrender.com',
+            placeholder: 'https://clocks-zpli.onrender.com',
             settingsKey: 'serverUrl',
           }),
         ]
